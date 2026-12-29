@@ -1,0 +1,3435 @@
+openapi: 3.0.1
+info:
+  title: ML Model Registry API
+  description: |-
+    API REST d'un registre de modèles de Machine Learning.
+
+    **Versionnement** : dans l'URI (`/api/v1/...`, `/api/v2/...`) ou avec l'en-tête `X-API-Version: 1|2` sur `/api/...` (défaut : 2). La v2 ajoute les liens HATEOAS, la recherche, les filtres, le tri et l'offset.
+
+    **Négociation de contenu** : `Accept: application/json` (défaut), `text/csv`, `application/xml`, avec coefficients q.
+
+    **Compression** : `Accept-Encoding: gzip, deflate` avec coefficients q.
+
+    **Cache** : `Cache-Control`, `ETag` / `If-None-Match` (304), `Vary`.
+
+    **Langue** : `Accept-Language: fr|en` ou `?lang=fr|en` (messages d'erreur et format des dates).
+
+    **Erreurs** : PARAMS_NOT_VALID, BODY_NOT_VALID, RESOURCE_NOT_FOUND, PATH_NOT_FOUND, SERVER_ERROR.
+  contact:
+    name: Master Data et IA
+  version: 2.0.0
+servers:
+- url: http://localhost:8080
+  description: Generated server url
+tags:
+- name: Models
+  description: Modèles de Machine Learning
+- name: Evaluations
+  description: Évaluations des modèles
+- name: Tags
+  description: Tags des modèles
+- name: Root
+  description: Point d'entrée de l'API (découverte des liens)
+- name: Users
+  description: Utilisateurs du registre
+paths:
+  /api/v{version}/users:
+    get:
+      tags:
+      - Users
+      summary: Lister les utilisateurs
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link. Tri par défaut : date d'inscription décroissante."
+      operationId: list
+      parameters:
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : firstName, lastName, email, organization, registerDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: q
+        in: query
+        description: "Recherche dans prénom, nom, email, organisation (v2)"
+        required: false
+        schema:
+          type: string
+      - name: organization
+        in: query
+        description: Filtre par organisation exacte (v2)
+        required: false
+        schema:
+          type: string
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      tags:
+      - Users
+      summary: Créer un utilisateur
+      description: "firstName, lastName et email sont obligatoires. dateOfBirth au\
+        \ format ISO yyyy-MM-dd."
+      operationId: create
+      parameters:
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserCreateRequest"
+        required: true
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserFull"
+  /api/users:
+    get:
+      tags:
+      - Users
+      summary: Lister les utilisateurs
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link. Tri par défaut : date d'inscription décroissante."
+      operationId: list_1
+      parameters:
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : firstName, lastName, email, organization, registerDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: q
+        in: query
+        description: "Recherche dans prénom, nom, email, organisation (v2)"
+        required: false
+        schema:
+          type: string
+      - name: organization
+        in: query
+        description: Filtre par organisation exacte (v2)
+        required: false
+        schema:
+          type: string
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      tags:
+      - Users
+      summary: Créer un utilisateur
+      description: "firstName, lastName et email sont obligatoires. dateOfBirth au\
+        \ format ISO yyyy-MM-dd."
+      operationId: create_1
+      parameters:
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserCreateRequest"
+        required: true
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserFull"
+  /api/models:
+    get:
+      tags:
+      - Models
+      summary: Lister / rechercher les modèles
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link. Tri par défaut : date de publication décroissante."
+      operationId: list_2
+      parameters:
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : name, framework, version, downloads, publishDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: q
+        in: query
+        description: Recherche dans le nom et la description (v2)
+        required: false
+        schema:
+          type: string
+      - name: framework
+        in: query
+        description: "Filtre : pytorch, tensorflow, sklearn, xgboost, other (v2)"
+        required: false
+        schema:
+          type: string
+      - name: tag
+        in: query
+        description: Filtre par tag (v2)
+        required: false
+        schema:
+          type: string
+      - name: minDownloads
+        in: query
+        description: Téléchargements minimum (v2)
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: maxDownloads
+        in: query
+        description: Téléchargements maximum (v2)
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      tags:
+      - Models
+      summary: Créer un modèle
+      description: "owner, name, framework et version sont obligatoires."
+      operationId: create_2
+      parameters:
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModelCreateRequest"
+        required: true
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ModelFull"
+  /api/v{version}/models:
+    get:
+      tags:
+      - Models
+      summary: Lister / rechercher les modèles
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link. Tri par défaut : date de publication décroissante."
+      operationId: list_3
+      parameters:
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : name, framework, version, downloads, publishDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: q
+        in: query
+        description: Recherche dans le nom et la description (v2)
+        required: false
+        schema:
+          type: string
+      - name: framework
+        in: query
+        description: "Filtre : pytorch, tensorflow, sklearn, xgboost, other (v2)"
+        required: false
+        schema:
+          type: string
+      - name: tag
+        in: query
+        description: Filtre par tag (v2)
+        required: false
+        schema:
+          type: string
+      - name: minDownloads
+        in: query
+        description: Téléchargements minimum (v2)
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: maxDownloads
+        in: query
+        description: Téléchargements maximum (v2)
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      tags:
+      - Models
+      summary: Créer un modèle
+      description: "owner, name, framework et version sont obligatoires."
+      operationId: create_3
+      parameters:
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModelCreateRequest"
+        required: true
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ModelFull"
+  /api/evaluations:
+    get:
+      tags:
+      - Evaluations
+      summary: Lister / filtrer les évaluations
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link. Tri par défaut : date décroissante."
+      operationId: list_4
+      parameters:
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : metric, value, datasetName, publishDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: metric
+        in: query
+        description: "Filtre par métrique : accuracy, f1, auc, rmse, mae (v2)"
+        required: false
+        schema:
+          type: string
+      - name: minValue
+        in: query
+        description: Valeur minimum (v2)
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: maxValue
+        in: query
+        description: Valeur maximum (v2)
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: datasetName
+        in: query
+        description: Recherche dans le nom du jeu de données (v2)
+        required: false
+        schema:
+          type: string
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      tags:
+      - Evaluations
+      summary: Créer une évaluation
+      description: "author, model, metric et value sont obligatoires. value entre\
+        \ 0 et 1 pour accuracy, f1, auc ; >= 0 pour rmse, mae."
+      operationId: create_4
+      parameters:
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EvaluationCreateRequest"
+        required: true
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EvaluationResponse"
+  /api/v{version}/evaluations:
+    get:
+      tags:
+      - Evaluations
+      summary: Lister / filtrer les évaluations
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link. Tri par défaut : date décroissante."
+      operationId: list_5
+      parameters:
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : metric, value, datasetName, publishDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: metric
+        in: query
+        description: "Filtre par métrique : accuracy, f1, auc, rmse, mae (v2)"
+        required: false
+        schema:
+          type: string
+      - name: minValue
+        in: query
+        description: Valeur minimum (v2)
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: maxValue
+        in: query
+        description: Valeur maximum (v2)
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: datasetName
+        in: query
+        description: Recherche dans le nom du jeu de données (v2)
+        required: false
+        schema:
+          type: string
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      tags:
+      - Evaluations
+      summary: Créer une évaluation
+      description: "author, model, metric et value sont obligatoires. value entre\
+        \ 0 et 1 pour accuracy, f1, auc ; >= 0 pour rmse, mae."
+      operationId: create_5
+      parameters:
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EvaluationCreateRequest"
+        required: true
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EvaluationResponse"
+  /api/users/{id}:
+    get:
+      tags:
+      - Users
+      summary: Consulter un utilisateur (données complètes)
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      tags:
+      - Users
+      summary: Supprimer un utilisateur
+      description: "Supprime en cascade ses modèles, leurs évaluations et les évaluations\
+        \ qu'il a publiées. Renvoie {\"id\": ...}."
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      tags:
+      - Users
+      summary: Modifier partiellement un utilisateur
+      description: Seuls les champs envoyés sont modifiés. La modification de email
+        est interdite (400).
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdateRequest"
+        required: true
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v{version}/users/{id}:
+    get:
+      tags:
+      - Users
+      summary: Consulter un utilisateur (données complètes)
+      operationId: get_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      tags:
+      - Users
+      summary: Supprimer un utilisateur
+      description: "Supprime en cascade ses modèles, leurs évaluations et les évaluations\
+        \ qu'il a publiées. Renvoie {\"id\": ...}."
+      operationId: delete_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      tags:
+      - Users
+      summary: Modifier partiellement un utilisateur
+      description: Seuls les champs envoyés sont modifiés. La modification de email
+        est interdite (400).
+      operationId: update_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdateRequest"
+        required: true
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v{version}/models/{id}:
+    get:
+      tags:
+      - Models
+      summary: Consulter un modèle (données complètes)
+      operationId: get_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      tags:
+      - Models
+      summary: Supprimer un modèle
+      description: "Supprime aussi ses évaluations. Renvoie {\"id\": ...}."
+      operationId: delete_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      tags:
+      - Models
+      summary: Modifier partiellement un modèle
+      description: La modification de owner est interdite (400).
+      operationId: update_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModelUpdateRequest"
+        required: true
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/models/{id}:
+    get:
+      tags:
+      - Models
+      summary: Consulter un modèle (données complètes)
+      operationId: get_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      tags:
+      - Models
+      summary: Supprimer un modèle
+      description: "Supprime aussi ses évaluations. Renvoie {\"id\": ...}."
+      operationId: delete_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      tags:
+      - Models
+      summary: Modifier partiellement un modèle
+      description: La modification de owner est interdite (400).
+      operationId: update_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModelUpdateRequest"
+        required: true
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/users/{id}/models:
+    get:
+      tags:
+      - Users
+      summary: Lister les modèles d'un utilisateur
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link."
+      operationId: models
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : name, framework, version, downloads, publishDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: q
+        in: query
+        description: Recherche dans le nom et la description (v2)
+        required: false
+        schema:
+          type: string
+      - name: framework
+        in: query
+        description: "Filtre : pytorch, tensorflow, sklearn, xgboost, other (v2)"
+        required: false
+        schema:
+          type: string
+      - name: tag
+        in: query
+        description: Filtre par tag (v2)
+        required: false
+        schema:
+          type: string
+      - name: minDownloads
+        in: query
+        description: Téléchargements minimum (v2)
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: maxDownloads
+        in: query
+        description: Téléchargements maximum (v2)
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v{version}/users/{id}/models:
+    get:
+      tags:
+      - Users
+      summary: Lister les modèles d'un utilisateur
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link."
+      operationId: models_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : name, framework, version, downloads, publishDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: q
+        in: query
+        description: Recherche dans le nom et la description (v2)
+        required: false
+        schema:
+          type: string
+      - name: framework
+        in: query
+        description: "Filtre : pytorch, tensorflow, sklearn, xgboost, other (v2)"
+        required: false
+        schema:
+          type: string
+      - name: tag
+        in: query
+        description: Filtre par tag (v2)
+        required: false
+        schema:
+          type: string
+      - name: minDownloads
+        in: query
+        description: Téléchargements minimum (v2)
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: maxDownloads
+        in: query
+        description: Téléchargements maximum (v2)
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v{version}/users/{id}/evaluations:
+    get:
+      tags:
+      - Users
+      summary: Lister les évaluations publiées par un utilisateur
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link."
+      operationId: evaluations
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : metric, value, datasetName, publishDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: metric
+        in: query
+        description: "Filtre par métrique : accuracy, f1, auc, rmse, mae (v2)"
+        required: false
+        schema:
+          type: string
+      - name: minValue
+        in: query
+        description: Valeur minimum (v2)
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: maxValue
+        in: query
+        description: Valeur maximum (v2)
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: datasetName
+        in: query
+        description: Recherche dans le nom du jeu de données (v2)
+        required: false
+        schema:
+          type: string
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/users/{id}/evaluations:
+    get:
+      tags:
+      - Users
+      summary: Lister les évaluations publiées par un utilisateur
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link."
+      operationId: evaluations_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : metric, value, datasetName, publishDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: metric
+        in: query
+        description: "Filtre par métrique : accuracy, f1, auc, rmse, mae (v2)"
+        required: false
+        schema:
+          type: string
+      - name: minValue
+        in: query
+        description: Valeur minimum (v2)
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: maxValue
+        in: query
+        description: Valeur maximum (v2)
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: datasetName
+        in: query
+        description: Recherche dans le nom du jeu de données (v2)
+        required: false
+        schema:
+          type: string
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/tags/{tag}/models:
+    get:
+      tags:
+      - Tags
+      summary: Lister les modèles d'un tag
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link."
+      operationId: models_2
+      parameters:
+      - name: tag
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : name, framework, version, downloads, publishDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: q
+        in: query
+        description: Recherche dans le nom et la description (v2)
+        required: false
+        schema:
+          type: string
+      - name: framework
+        in: query
+        description: Filtre par framework (v2)
+        required: false
+        schema:
+          type: string
+      - name: minDownloads
+        in: query
+        description: Téléchargements minimum (v2)
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: maxDownloads
+        in: query
+        description: Téléchargements maximum (v2)
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListResponseModelPreview"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ListResponseModelPreview"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ListResponseModelPreview"
+  /api/v{version}/tags/{tag}/models:
+    get:
+      tags:
+      - Tags
+      summary: Lister les modèles d'un tag
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link."
+      operationId: models_3
+      parameters:
+      - name: tag
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : name, framework, version, downloads, publishDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: q
+        in: query
+        description: Recherche dans le nom et la description (v2)
+        required: false
+        schema:
+          type: string
+      - name: framework
+        in: query
+        description: Filtre par framework (v2)
+        required: false
+        schema:
+          type: string
+      - name: minDownloads
+        in: query
+        description: Téléchargements minimum (v2)
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: maxDownloads
+        in: query
+        description: Téléchargements maximum (v2)
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListResponseModelPreview"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ListResponseModelPreview"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ListResponseModelPreview"
+  /api/v{version}/tags:
+    get:
+      tags:
+      - Tags
+      summary: Lister les tags
+      operationId: list_6
+      parameters:
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListResponseString"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ListResponseString"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ListResponseString"
+  /api/tags:
+    get:
+      tags:
+      - Tags
+      summary: Lister les tags
+      operationId: list_7
+      parameters:
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListResponseString"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ListResponseString"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ListResponseString"
+  /api/models/{id}/evaluations:
+    get:
+      tags:
+      - Models
+      summary: Lister les évaluations d'un modèle
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link."
+      operationId: evaluations_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : metric, value, datasetName, publishDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: metric
+        in: query
+        description: "Filtre par métrique : accuracy, f1, auc, rmse, mae (v2)"
+        required: false
+        schema:
+          type: string
+      - name: minValue
+        in: query
+        description: Valeur minimum (v2)
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: maxValue
+        in: query
+        description: Valeur maximum (v2)
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: datasetName
+        in: query
+        description: Recherche dans le nom du jeu de données (v2)
+        required: false
+        schema:
+          type: string
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v{version}/models/{id}/evaluations:
+    get:
+      tags:
+      - Models
+      summary: Lister les évaluations d'un modèle
+      description: "Liste paginée. Pagination : page+limit ou offset+limit (v2). Formats\
+        \ : JSON, CSV, XML (en-tête Accept avec coefficients q). Réponse v2 avec liens\
+        \ HATEOAS et en-tête Link."
+      operationId: evaluations_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        description: Numéro de page (à partir de 0). Exclusif avec offset.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: "Taille de page, entre 1 et 100 (défaut 10)."
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - name: offset
+        in: query
+        description: Décalage (multiple de limit). Exclusif avec page. v2 uniquement.
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: "Tri : champ,asc|desc (répétable, ex. sort=name,asc&sort=downloads,desc).\
+          \ v2 uniquement. Champs : metric, value, datasetName, publishDate"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: metric
+        in: query
+        description: "Filtre par métrique : accuracy, f1, auc, rmse, mae (v2)"
+        required: false
+        schema:
+          type: string
+      - name: minValue
+        in: query
+        description: Valeur minimum (v2)
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: maxValue
+        in: query
+        description: Valeur maximum (v2)
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: datasetName
+        in: query
+        description: Recherche dans le nom du jeu de données (v2)
+        required: false
+        schema:
+          type: string
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/info:
+    get:
+      tags:
+      - Root
+      summary: Informations sur l'application et le commit déployé
+      operationId: info
+      parameters:
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+            text/csv:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+            application/xml:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+  /api/v{version}/info:
+    get:
+      tags:
+      - Root
+      summary: Informations sur l'application et le commit déployé
+      operationId: info_1
+      parameters:
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+            text/csv:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+            application/xml:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+  /api/evaluations/{id}:
+    get:
+      tags:
+      - Evaluations
+      summary: Consulter une évaluation
+      operationId: get_4
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      tags:
+      - Evaluations
+      summary: Supprimer une évaluation
+      description: "Renvoie {\"id\": ...}."
+      operationId: delete_4
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v{version}/evaluations/{id}:
+    get:
+      tags:
+      - Evaluations
+      summary: Consulter une évaluation
+      operationId: get_5
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      tags:
+      - Evaluations
+      summary: Supprimer une évaluation
+      description: "Renvoie {\"id\": ...}."
+      operationId: delete_5
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "400":
+          description: PARAMS_NOT_VALID ou BODY_NOT_VALID
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: RESOURCE_NOT_FOUND ou PATH_NOT_FOUND
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: SERVER_ERROR
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v{version}:
+    get:
+      tags:
+      - Root
+      summary: Point d'entrée de l'API
+      description: "En v2, renvoie les liens vers toutes les ressources (HATEOAS)."
+      operationId: root
+      parameters:
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+            text/csv:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+            application/xml:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api:
+    get:
+      tags:
+      - Root
+      summary: Point d'entrée de l'API
+      description: "En v2, renvoie les liens vers toutes les ressources (HATEOAS)."
+      operationId: root_1
+      parameters:
+      - name: X-API-Version
+        in: header
+        description: "Version de l'API (1 ou 2) quand elle n'est pas dans l'URI. Dé\
+          faut : 2"
+        required: false
+        schema:
+          type: string
+      - name: Accept-Language
+        in: header
+        description: "Langue des messages et des dates : fr ou en (ou paramètre ?lang=)"
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+            text/csv:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+            application/xml:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+components:
+  schemas:
+    LocationDto:
+      type: object
+      properties:
+        street:
+          maxLength: 100
+          minLength: 5
+          type: string
+        city:
+          maxLength: 30
+          minLength: 2
+          type: string
+        state:
+          maxLength: 30
+          minLength: 2
+          type: string
+        country:
+          maxLength: 30
+          minLength: 2
+          type: string
+        timezone:
+          pattern: "^[+-]([0-9]|1[0-4]):[0-5][0-9]$"
+          type: string
+    UserCreateRequest:
+      required:
+      - email
+      - firstName
+      - lastName
+      type: object
+      properties:
+        title:
+          pattern: ^(mr|miss|dr)?$
+          type: string
+        firstName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        lastName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        email:
+          minLength: 1
+          type: string
+          format: email
+        organization:
+          maxLength: 100
+          minLength: 2
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        phone:
+          type: string
+        picture:
+          type: string
+        location:
+          $ref: "#/components/schemas/LocationDto"
+    ApiError:
+      type: object
+      properties:
+        timestamp:
+          type: string
+        status:
+          type: integer
+          format: int32
+        error:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+    Link:
+      type: object
+      properties:
+        href:
+          type: string
+        method:
+          type: string
+        templated:
+          type: boolean
+    UserFull:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        organization:
+          type: string
+        dateOfBirth:
+          type: string
+        registerDate:
+          type: string
+        phone:
+          type: string
+        picture:
+          type: string
+        location:
+          $ref: "#/components/schemas/LocationDto"
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+    ModelCreateRequest:
+      required:
+      - framework
+      - name
+      - owner
+      - version
+      type: object
+      properties:
+        name:
+          maxLength: 50
+          minLength: 3
+          type: string
+        description:
+          maxLength: 1000
+          minLength: 6
+          type: string
+        framework:
+          minLength: 1
+          pattern: ^(pytorch|tensorflow|sklearn|xgboost|other)$
+          type: string
+        version:
+          minLength: 1
+          pattern: ^\d+(\.\d+)*$
+          type: string
+        artifactUrl:
+          maxLength: 200
+          minLength: 6
+          type: string
+        downloads:
+          minimum: 0
+          type: integer
+          format: int64
+        tags:
+          type: array
+          items:
+            minLength: 1
+            type: string
+        owner:
+          type: integer
+          format: int64
+    ModelFull:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        framework:
+          type: string
+        version:
+          type: string
+        artifactUrl:
+          type: string
+        downloads:
+          type: integer
+          format: int64
+        tags:
+          type: array
+          items:
+            type: string
+        publishDate:
+          type: string
+        owner:
+          $ref: "#/components/schemas/UserPreview"
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+    UserPreview:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        picture:
+          type: string
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+    EvaluationCreateRequest:
+      required:
+      - author
+      - metric
+      - model
+      - value
+      type: object
+      properties:
+        metric:
+          minLength: 1
+          pattern: ^(accuracy|f1|auc|rmse|mae)$
+          type: string
+        value:
+          minimum: 0.0
+          exclusiveMinimum: false
+          type: number
+          format: double
+        datasetName:
+          maxLength: 100
+          minLength: 2
+          type: string
+        comment:
+          maxLength: 500
+          minLength: 2
+          type: string
+        author:
+          type: integer
+          format: int64
+        model:
+          type: integer
+          format: int64
+    EvaluationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        metric:
+          type: string
+        value:
+          type: number
+          format: double
+        datasetName:
+          type: string
+        comment:
+          type: string
+        author:
+          $ref: "#/components/schemas/UserPreview"
+        model:
+          type: string
+        publishDate:
+          type: string
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+    UserUpdateRequest:
+      type: object
+      properties:
+        title:
+          pattern: ^(mr|miss|dr)?$
+          type: string
+        firstName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        lastName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        organization:
+          maxLength: 100
+          minLength: 2
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        phone:
+          type: string
+        picture:
+          type: string
+        location:
+          $ref: "#/components/schemas/LocationDto"
+    ModelUpdateRequest:
+      type: object
+      properties:
+        name:
+          maxLength: 50
+          minLength: 3
+          type: string
+        description:
+          maxLength: 1000
+          minLength: 6
+          type: string
+        framework:
+          pattern: ^(pytorch|tensorflow|sklearn|xgboost|other)$
+          type: string
+        version:
+          pattern: ^\d+(\.\d+)*$
+          type: string
+        artifactUrl:
+          maxLength: 200
+          minLength: 6
+          type: string
+        downloads:
+          minimum: 0
+          type: integer
+          format: int64
+        tags:
+          type: array
+          items:
+            minLength: 1
+            type: string
+    ListResponseModelPreview:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelPreview"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+    ModelPreview:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        framework:
+          type: string
+        version:
+          type: string
+        downloads:
+          type: integer
+          format: int64
+        tags:
+          type: array
+          items:
+            type: string
+        publishDate:
+          type: string
+        owner:
+          $ref: "#/components/schemas/UserPreview"
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+    ListResponseString:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: string
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
