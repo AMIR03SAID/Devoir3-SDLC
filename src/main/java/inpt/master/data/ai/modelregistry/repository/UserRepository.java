@@ -1,0 +1,18 @@
+package inpt.master.data.ai.modelregistry.repository;
+
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import inpt.master.data.ai.modelregistry.entity.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+
+public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
+
+    Optional<User> findByEmail(String email);
+
+    boolean existsByEmail(String email);
+
+    Page<User> findAllByOrderByRegisterDateDesc(Pageable pageable);
+}
